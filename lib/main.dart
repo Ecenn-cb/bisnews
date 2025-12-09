@@ -1,10 +1,8 @@
 import 'package:bisnewsapp/firebase_options.dart';
-import 'package:bisnewsapp/provider/berita_provider.dart';
 import 'package:bisnewsapp/views/halaman_login.dart';
 import 'package:bisnewsapp/views/halaman_utama.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,20 +19,25 @@ class BisNews extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => BeritaProvider(), // ✅ PROVIDER BERITA
-      child: MaterialApp(
-        title: 'BisNews Berita',
-        debugShowCheckedModeBanner: false,
+    return MaterialApp(
+      title: 'BisNews Berita',
+      debugShowCheckedModeBanner: false,
 
-        // ✅ HALAMAN AWAL
-        home: const Homepage(),
+      // Halaman awal saat aplikasi dibuka
+      home: const Homepage(),
 
-        // ✅ OPTIONAL ROUTES
-        routes: {
-          '/home': (context) => const Homepage(),
-          '/login': (context) => const LoginPage(),
-        },
+      // Routes opsional
+      routes: {
+        '/home': (context) => const Homepage(),
+        '/login': (context) => const LoginPage(),
+      },
+
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.blue,
+          foregroundColor: Colors.white,
+        ),
       ),
     );
   }

@@ -1,5 +1,6 @@
+import 'package:bisnewsapp/models/berita_kategori.dart';
 import 'package:flutter/material.dart';
-import '../models/berita_kategori.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HalamanKelolaBerita extends StatefulWidget {
   const HalamanKelolaBerita({super.key});
@@ -9,13 +10,9 @@ class HalamanKelolaBerita extends StatefulWidget {
 }
 
 class _HalamanKelolaBeritaState extends State<HalamanKelolaBerita> {
-  final List<BeritaKategori> _listBerita = [];
-
   final _judulController = TextEditingController();
   final _deskripsiController = TextEditingController();
-
   String _kategoriTerpilih = "Bisnis";
-  int? _editIndex;
 
   final List<String> kategoriList = [
     "Bisnis",
@@ -28,47 +25,46 @@ class _HalamanKelolaBeritaState extends State<HalamanKelolaBerita> {
     _judulController.clear();
     _deskripsiController.clear();
     _kategoriTerpilih = "Bisnis";
-    _editIndex = null;
   }
 
-  void _simpanBerita() {
-    if (_judulController.text.isEmpty ||
-        _deskripsiController.text.isEmpty) {
+  Future<void> _simpanBerita({String? docId}) async {
+    if (_judulController.text.isEmpty || _deskripsiController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Form tidak boleh kosong")),
       );
       return;
     }
 
-    setState(() {
-      if (_editIndex == null) {
-        _listBerita.add(
-          BeritaKategori(
-            judul: _judulController.text,
-            deskripsi: _deskripsiController.text,
-            kategori: _kategoriTerpilih,
-          ),
-        );
-      } else {
-        _listBerita[_editIndex!] = BeritaKategori(
-          judul: _judulController.text,
-          deskripsi: _deskripsiController.text,
-          kategori: _kategoriTerpilih,
-        );
-      }
-    });
+    final beritaRef = FirebaseFirestore.instance.collection('berita');
+
+    if (docId == null) {
+      // Tambah berita baru
+      await beritaRef.add({
+        'namaBerita': _judulController.text,
+        'deskripsiBerita': _deskripsiController.text,
+        'kategori': _kategoriTerpilih,
+        'tanggal': Timestamp.now(),
+      });
+    } else {
+      // Update berita
+      await beritaRef.doc(docId).update({
+        'namaBerita': _judulController.text,
+        'deskripsiBerita': _deskripsiController.text,
+        'kategori': _kategoriTerpilih,
+      });
+    }
 
     _resetForm();
     Navigator.pop(context);
   }
 
-  void _tambahAtauEditBerita({int? index}) {
-    if (index != null) {
-      final berita = _listBerita[index];
+  void _tambahAtauEditBerita({BeritaKategori? berita}) {
+    if (berita != null) {
       _judulController.text = berita.judul;
       _deskripsiController.text = berita.deskripsi;
       _kategoriTerpilih = berita.kategori;
-      _editIndex = index;
+    } else {
+      _resetForm();
     }
 
     showModalBottomSheet(
@@ -89,7 +85,7 @@ class _HalamanKelolaBeritaState extends State<HalamanKelolaBerita> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                _editIndex == null ? "Tambah Berita" : "Edit Berita",
+                berita == null ? "Tambah Berita" : "Edit Berita",
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -101,18 +97,14 @@ class _HalamanKelolaBeritaState extends State<HalamanKelolaBerita> {
                 controller: _judulController,
                 decoration: const InputDecoration(labelText: "Judul Berita"),
               ),
-
               const SizedBox(height: 10),
-
               TextField(
                 controller: _deskripsiController,
                 decoration:
                     const InputDecoration(labelText: "Deskripsi Berita"),
                 maxLines: 3,
               ),
-
               const SizedBox(height: 10),
-
               DropdownButtonFormField<String>(
                 value: _kategoriTerpilih,
                 items: kategoriList
@@ -130,11 +122,9 @@ class _HalamanKelolaBeritaState extends State<HalamanKelolaBerita> {
                 },
                 decoration: const InputDecoration(labelText: "Kategori"),
               ),
-
               const SizedBox(height: 20),
-
               ElevatedButton(
-                onPressed: _simpanBerita,
+                onPressed: () => _simpanBerita(docId: berita?.id),
                 child: const Text("Simpan"),
               ),
             ],
@@ -144,64 +134,87 @@ class _HalamanKelolaBeritaState extends State<HalamanKelolaBerita> {
     );
   }
 
-  void _hapusBerita(int index) {
-    setState(() {
-      _listBerita.removeAt(index);
-    });
+  Future<void> _hapusBerita(String docId) async {
+    await FirebaseFirestore.instance.collection('berita').doc(docId).delete();
   }
 
   @override
   Widget build(BuildContext context) {
+    final Stream<QuerySnapshot<Map<String, dynamic>>> beritaStream =
+        FirebaseFirestore.instance
+            .collection('berita')
+            .orderBy('tanggal', descending: true)
+            .snapshots();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text("Kelola Berita"),
       ),
-
       floatingActionButton: FloatingActionButton(
         onPressed: () => _tambahAtauEditBerita(),
         child: const Icon(Icons.add),
       ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: beritaStream,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-      body: _listBerita.isEmpty
-          ? const Center(
-              child: Text(
-                "Belum ada berita",
-                style: TextStyle(fontSize: 16),
-              ),
-            )
-          : ListView.builder(
-              itemCount: _listBerita.length,
-              itemBuilder: (context, index) {
-                final berita = _listBerita[index];
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return const Center(
+              child: Text("Belum ada berita"),
+            );
+          }
 
-                return Card(
-                  margin: const EdgeInsets.all(10),
-                  child: ListTile(
-                    title: Text(berita.judul),
-                    subtitle: Text(
-                      "${berita.kategori}\n${berita.deskripsi}",
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    isThreeLine: true,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit),
-                          onPressed: () =>
-                              _tambahAtauEditBerita(index: index),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.red),
-                          onPressed: () => _hapusBerita(index),
-                        ),
-                      ],
-                    ),
+          final beritaList = snapshot.data!.docs.map((doc) {
+            final data = doc.data();
+            return BeritaKategori(
+              id: doc.id,
+              judul: data['namaBerita'] ?? '',
+              deskripsi: data['deskripsiBerita'] ?? '',
+              kategori: data['kategori'] ?? 'Umum',
+              tanggal: data['tanggal'] != null
+                  ? (data['tanggal'] as Timestamp).toDate()
+                  : DateTime.now(),
+              gambarUrl: data['gambarUrl'],
+            );
+          }).toList();
+
+          return ListView.builder(
+            itemCount: beritaList.length,
+            itemBuilder: (context, index) {
+              final berita = beritaList[index];
+
+              return Card(
+                margin: const EdgeInsets.all(10),
+                child: ListTile(
+                  title: Text(berita.judul),
+                  subtitle: Text(
+                    "${berita.kategori}\n${berita.deskripsi}",
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                );
-              },
-            ),
+                  isThreeLine: true,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit),
+                        onPressed: () => _tambahAtauEditBerita(berita: berita),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => _hapusBerita(berita.id),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

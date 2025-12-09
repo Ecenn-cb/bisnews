@@ -6,7 +6,7 @@ class Berita {
   final String? sumber;
   final String? tanggal;
   final String? urlBerita;
-  final String kategori; // ✅ PENTING
+  final String kategori;
 
   Berita({
     required this.namaBerita,
