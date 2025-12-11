@@ -1,6 +1,7 @@
 import 'package:bisnewsapp/firebase_options.dart';
 import 'package:bisnewsapp/views/halaman_login.dart';
 import 'package:bisnewsapp/views/halaman_utama.dart';
+import 'package:bisnewsapp/views/splash_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -24,7 +25,7 @@ class BisNews extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       // Halaman awal saat aplikasi dibuka
-      home: const Homepage(),
+      home: const SplashScreen(),
 
       // Routes opsional
       routes: {

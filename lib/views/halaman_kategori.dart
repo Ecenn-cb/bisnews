@@ -56,7 +56,7 @@ class HalamanKategori extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Kategori Berita"),
+        title: const Text("Lite News"),
       ),
       body: GridView.builder(
         padding: const EdgeInsets.all(16),

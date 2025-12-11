@@ -5,7 +5,7 @@ import 'package:bisnewsapp/widget/api_services.dart';
 
 class NewsList extends StatefulWidget {
   final VoidCallback? onRefreshNeeded;
-  
+
   const NewsList({
     super.key,
     this.onRefreshNeeded,
@@ -35,7 +35,7 @@ class _NewsListState extends State<NewsList> {
     setState(() => _isRefreshing = true);
     await _loadBerita();
     setState(() => _isRefreshing = false);
-    
+
     widget.onRefreshNeeded?.call();
   }
 
@@ -47,7 +47,7 @@ class _NewsListState extends State<NewsList> {
       child: FutureBuilder<List<Berita>>(
         future: _futureBerita,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting && 
+          if (snapshot.connectionState == ConnectionState.waiting &&
               !_isRefreshing) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -96,96 +96,116 @@ class _NewsListState extends State<NewsList> {
             );
           }
 
-          return ListView.builder(
+          return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: data.length,
-            itemBuilder: (context, index) {
-              final berita = data[index];
+            children: [
+              // ===========================
+              //   JUDUL DAILY NEWS
+              // ===========================
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  "Daily News",
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
 
-              return Card(
-                margin: const EdgeInsets.all(10),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(10),
-                  leading: berita.fotoBerita != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            berita.fotoBerita!,
+              // ===========================
+              //       LIST BERITA
+              // ===========================
+              ...List.generate(data.length, (index) {
+                final berita = data[index];
+
+                return Card(
+                  margin: const EdgeInsets.all(10),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.all(10),
+                    leading: berita.fotoBerita != null
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              berita.fotoBerita!,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  width: 80,
+                                  height: 80,
+                                  color: Colors.grey[200],
+                                  child: const Icon(
+                                    Icons.image_not_supported,
+                                    color: Colors.grey,
+                                  ),
+                                );
+                              },
+                              loadingBuilder:
+                                  (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return Container(
+                                  width: 80,
+                                  height: 80,
+                                  color: Colors.grey[200],
+                                  child: const Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                );
+                              },
+                            ),
+                          )
+                        : Container(
                             width: 80,
                             height: 80,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                width: 80,
-                                height: 80,
-                                color: Colors.grey[200],
-                                child: const Icon(
-                                  Icons.image_not_supported, 
-                                  color: Colors.grey,
-                                ),
-                              );
-                            },
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                width: 80,
-                                height: 80,
-                                color: Colors.grey[200],
-                                child: const Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            },
+                            decoration: BoxDecoration(
+                              color: Colors.grey[200],
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.article,
+                              color: Colors.grey,
+                              size: 40,
+                            ),
                           ),
-                        )
-                      : Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[200],
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.article,
-                            color: Colors.grey,
-                            size: 40,
-                          ),
-                        ),
-                  title: Text(
-                    berita.namaBerita,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 5),
-                      Text(
-                        berita.deskripsiBerita ?? "",
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[700],
-                        ),
+                    title: Text(
+                      berita.namaBerita,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
                       ),
-                    ],
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 5),
+                        Text(
+                          berita.deskripsiBerita ?? "",
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[700],
+                          ),
+                        ),
+                      ],
+                    ),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              HalamanDetailBerita(berita: berita),
+                        ),
+                      );
+                    },
                   ),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HalamanDetailBerita(berita: berita),
-                      )
-                    );
-                  },
-                ),
-              );
-            },
+                );
+              }),
+            ],
           );
         },
       ),

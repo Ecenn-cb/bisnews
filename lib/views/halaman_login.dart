@@ -127,6 +127,23 @@ class _LoginPageState extends State<LoginPage> {
                 style: TextStyle(fontSize: 15),
               ),
             ),
+
+            TextButton(
+              style: TextButton.styleFrom(
+                overlayColor: Colors.transparent,
+              ),
+              onPressed: () {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (_) => const Homepage()),
+                  (route) => false,
+                );
+              },
+              child: const Text(
+                "Kembali?",
+                style: TextStyle(fontSize: 15),
+              ),
+            ),
           ],
         ),
       ),
